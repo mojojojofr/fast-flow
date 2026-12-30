@@ -1,0 +1,14 @@
+.venv/
+models/
+__pycache__/
+*.wav
+.env
+.env.*
+*.log
+*.ogg
+*.mp3
+*.flac
+*.pcm
+*.tar.gz
+*.bundle
+.pytest_cache/

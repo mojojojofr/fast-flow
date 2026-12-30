@@ -1,0 +1,24 @@
+[Unit]
+Description=Fast Flow local dictation
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=dbus
+BusName=io.local.FastFlow
+WorkingDirectory=%h/.local/share/fast-flow
+ExecStart=/usr/bin/python3 "%h/.local/share/fast-flow/app.py" background
+Restart=always
+RestartSec=3
+WatchdogSec=45
+TimeoutStartSec=30
+TimeoutStopSec=8
+Environment=HF_HUB_OFFLINE=1
+Environment=PYTHONUNBUFFERED=1
+UMask=0077
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=graphical-session.target
