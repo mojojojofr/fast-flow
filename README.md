@@ -1,5 +1,15 @@
 # Fast Flow
 
+## ☕ Buy me a coffee
+
+If Fast Flow saves you time, even a small contribution helps me keep improving it and build more open-source projects like this one.
+
+<img src="assets/upi.png" alt="Scan with a UPI app to buy Moksh Joshi a coffee" width="200">
+
+**UPI ID** `mokshjoshi377@oksbi`
+
+---
+
 **Offline English dictation for GNOME on Linux.** Hold **Ctrl + Space**, speak, and release to paste into the focused app. Fast Flow runs on your CPU and starts automatically when you sign in. No account, API key, GPU or subscription is required.
 
 The microphone opens only during dictation. The floating bars settle into dots when you pause. Long messages are processed in the background as you speak. If no app takes the text, a **Copy** button appears near the bottom of the screen.
