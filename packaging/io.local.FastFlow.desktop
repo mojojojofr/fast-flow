@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Fast Flow
+Comment=Offline English dictation (first launch downloads models)
+Exec=/usr/bin/fast-flow --desktop
+Icon=audio-input-microphone
+Type=Application
+Terminal=true
+Categories=AudioVideo;Audio;
+StartupNotify=false

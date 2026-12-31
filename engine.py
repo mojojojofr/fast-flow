@@ -2,12 +2,13 @@
 import json
 import os
 from pathlib import Path
+from runtime_paths import DATA
 import re
 import sys
 from cleanup import tidy, repair, restarts, punctuation
 
 os.environ["HF_HUB_OFFLINE"] = "1"
-MODEL = Path(__file__).resolve().parent / "models/parakeet"
+MODEL = DATA / "models/parakeet"
 CONFIG = Path.home() / ".config/fast-flow/replacements.json"
 
 

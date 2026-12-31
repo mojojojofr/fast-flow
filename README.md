@@ -28,11 +28,24 @@ curl -fsSL https://raw.githubusercontent.com/mojojojofr/fast-flow/main/bootstrap
 
 ### Ubuntu Desktop · GNOME
 
-Targeted at Ubuntu 26.04 LTS. The package list was checked with APT. On a stock Ubuntu installation, this command also installs curl if needed.
+[**Download Fast Flow 0.1.0-1 for Ubuntu (.deb, amd64)**](https://raw.githubusercontent.com/mojojojofr/fast-flow/main/dist/fast-flow_0.1.0-1_amd64.deb)
+
+For Ubuntu Desktop 26.04 LTS, open the downloaded package in App Center, install it, then open **Fast Flow** from Applications. Keep the terminal open while it downloads the Python libraries and about 1.1 GiB of models. You can close it once the Fast Flow window appears. Future sessions start automatically at login.
+
+Or paste this command into a GNOME terminal. Only APT needs administrator privileges.
 
 ```bash
-(command -v curl >/dev/null || (sudo apt-get update && sudo apt-get install -y curl)) && curl -fsSL https://raw.githubusercontent.com/mojojojofr/fast-flow/main/bootstrap.sh | bash
+sudo apt update && sudo apt install -y curl && \
+curl -fL --retry 3 https://raw.githubusercontent.com/mojojojofr/fast-flow/main/dist/fast-flow_0.1.0-1_amd64.deb -o fast-flow_0.1.0-1_amd64.deb && \
+echo '5352148ca77d9811d8fa0279b33001cf1b6921d4d1cb0bc2dd20b940bf2ae344  fast-flow_0.1.0-1_amd64.deb' | sha256sum -c - && \
+sudo apt install -y ./fast-flow_0.1.0-1_amd64.deb && fast-flow
 ```
+
+**If setup stops**, run `fast-flow` again as your normal user. The installer reuses verified files and tries to resume partial model downloads. Run `fast-flow --prepare` to recheck the models. Setup needs access to PyPI and Hugging Face. If you need help, [report an issue](https://github.com/mojojojofr/fast-flow/issues) with your Ubuntu version and the last error, omitting any private information.
+
+Already installed with the standalone script? Keep that installation or run `bash ~/.local/share/fast-flow/uninstall.sh` before switching. Switching downloads the models again. Personal preferences are retained.
+
+The package uses Ubuntu's Python in an isolated environment. APT dependency resolution, package unpacking, model verification, offline transcription and virtual display startup were tested on Ubuntu 26.04. Live GNOME keyboard and microphone testing is still pending.
 
 ### Fedora Workstation · GNOME
 
@@ -42,9 +55,9 @@ Targeted at Fedora Workstation 44. The package list was checked with DNF. The de
 (command -v curl >/dev/null || sudo dnf install -y curl) && curl -fsSL https://raw.githubusercontent.com/mojojojofr/fast-flow/main/bootstrap.sh | bash
 ```
 
-The same installer detects all three distributions. Ubuntu and Fedora still need live desktop testing. GNOME 48 introduced the [global shortcut portal](https://release.gnome.org/48/developers/index.html). On an older GNOME desktop without the global shortcut settings, use **Ctrl + Alt + Space** to toggle recording. Other desktops, immutable distributions, ARM, Windows and macOS are outside this release's targets.
+The standalone script also supports Ubuntu. Fedora still needs live desktop testing. GNOME 48 introduced the [global shortcut portal](https://release.gnome.org/48/developers/index.html). On an older GNOME desktop without the global shortcut settings, use **Ctrl + Alt + Space** to toggle recording. Other desktops, immutable distributions, ARM, Windows and macOS are outside this release's targets.
 
-### What the installer does
+### What the standalone installer does
 
 1. Checks the desktop and installs missing audio and graphical libraries through the system package manager.
 2. Downloads a checksum-verified copy of uv, a private Python 3.12 runtime and pinned Python dependencies.
@@ -95,20 +108,24 @@ The worker reads the dictionary each time it processes a batch. Replacements are
 
 ## Update, restore or remove
 
-Rerun the installation command to update or reinstall. After a laptop or OS change, install again and restore `~/.config/fast-flow/` from your own backup if you customized anything. The repository contains no personal settings, audio or transcripts.
+For Ubuntu packages, download the newer `.deb`, install it with APT, and run `fast-flow` again. To remove the package, run `fast-flow --unregister && sudo apt remove fast-flow`. The downloaded files stay in `~/.local/share/fast-flow-deb/` and can be deleted after removal.
+
+For standalone installations, rerun the installation command to update or reinstall. After a laptop or OS change, install again and restore `~/.config/fast-flow/` from your own backup if you customized anything. The repository contains no personal settings, audio or transcripts.
 
 ```bash
 # Check or restart the background service
 systemctl --user status fast-flow --no-pager
 systemctl --user restart fast-flow
 
-# Remove the app, downloaded models, launcher, shortcuts and service
+# Standalone installation only — remove the app, models, launcher, shortcuts and service
 bash "$HOME/.local/share/fast-flow/uninstall.sh"
 ```
 
 Uninstall preserves your preferences, dictionary and shared system packages. If the app fails to start, check `journalctl --user -u fast-flow -n 30 --no-pager`. If the bars stay flat, check GNOME Sound input levels and the microphone selector.
 
 ## Development
+
+Build the Ubuntu package with `bash packaging/build-deb.sh` on Ubuntu with dpkg-deb installed. The output goes in `dist/`. Run `python3 test_download.py` for resume and checksum tests.
 
 Run `./test_install.sh` for packaging checks and `python3 test_flow.py` for the lightweight tests. For the full suite, install ffmpeg and espeak-ng, then run the following from the repository on a GNOME desktop with PulseAudio-compatible tools.
 

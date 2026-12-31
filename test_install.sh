@@ -2,7 +2,7 @@
 # Check packaging without changing the running desktop.
 set -euo pipefail
 cd "$(dirname "$0")"
-for script in *.sh; do bash -n "$script"; done
+for script in *.sh packaging/*.sh packaging/fast-flow; do bash -n "$script"; done
 for distro in arch ubuntu fedora; do
     plan=$(./install.sh --plan "$distro")
     [[ $plan == *gnome-settings-daemon* && $plan == *xdg-desktop-portal-gnome* ]]

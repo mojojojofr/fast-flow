@@ -1,0 +1,57 @@
+#!/bin/bash
+set -euo pipefail
+if [[ ${1:-} == --desktop ]]; then
+    shift
+    on_exit() {
+        if (( $? != 0 )); then
+            echo "Setup failed. Check the message above and reopen Fast Flow to retry." >&2
+            read -r -p "Press Enter to close." || true
+        fi
+    }
+    trap on_exit EXIT
+fi
+cd /usr/lib/fast-flow
+data="$HOME/.local/share/fast-flow-deb"
+if (( EUID == 0 )); then echo "Run fast-flow as your desktop user." >&2; exit 1; fi
+if [[ ${1:-} == --unregister ]]; then
+    systemctl --user stop fast-flow.service || true
+    /usr/bin/python3 integrate.py remove
+    rm -f -- "$data/ready" "$data/prepared"
+    exit
+fi
+if [[ -f "$HOME/.config/systemd/user/fast-flow.service" ]]; then
+    echo 'A standalone installation exists. Run bash ~/.local/share/fast-flow/uninstall.sh before switching.' >&2
+    exit 1
+fi
+desktop=${XDG_CURRENT_DESKTOP:-}
+if [[ ${1:-} != --prepare && ( ${desktop^^} != *GNOME* || -z ${DISPLAY:-} ) ]]; then
+    echo "Open Fast Flow in an Ubuntu GNOME desktop session with XWayland." >&2
+    exit 1
+fi
+mkdir -p "$data"
+version=$(sha256sum requirements.txt models.lock VERSION /usr/bin/python3 | sha256sum | cut -d' ' -f1)
+if [[ ${1:-} == --prepare || ! -x "$data/.venv/bin/python" ||
+      ( $(cat "$data/ready" 2>/dev/null) != "$version" && $(cat "$data/prepared" 2>/dev/null) != "$version" ) ]]; then
+    (
+        flock -n 9 || { echo "Fast Flow setup is already running."; exit 1; }
+        echo "Preparing Fast Flow. Keep this window open during the first download."
+        /usr/bin/python3 -m venv "$data/.venv"
+        py="$data/.venv/bin/python"
+        "$py" -m pip install --disable-pip-version-check --retries 5 --timeout 90 --only-binary=:all: -r requirements.txt
+        "$py" -c 'import sherpa_onnx, onnxruntime, tokenizers, numpy'
+        echo "Downloading and verifying about 1.1 GiB of AI models…"
+        "$py" fetch_models.py "$data/models"
+        printf '%s\n' "$version" >"$data/prepared"
+    ) 9>"$data/setup.lock"
+fi
+if [[ ${1:-} == --prepare ]]; then exit; fi
+if [[ -e "$data/prepared" ]]; then
+    /usr/bin/python3 integrate.py
+    systemctl --user daemon-reload
+    cp "$data/prepared" "$data/ready"
+    systemctl --user restart fast-flow.service
+    rm -f -- "$data/prepared"
+else
+    systemctl --user start fast-flow.service
+fi
+exec /usr/bin/python3 app.py "$@"

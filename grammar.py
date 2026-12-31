@@ -1,12 +1,12 @@
 """Sentence-level English grammar correction using a local GECToR tagger."""
 import json
-from pathlib import Path
+from runtime_paths import DATA
 import re
 import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
 
-ROOT = Path(__file__).resolve().parent / "models/grammar"
+ROOT = DATA / "models/grammar"
 TOKEN = re.compile(r"\w+(?:['’]\w+)?|[^\w\s]")
 PROTECT = re.compile(r"\d|\b(?:no|not|never|only|must|without|except)\b|n['’]t$", re.I)
 FUNCTION = set("a an the at by for from in of on to with as is are was were be been being have has had do does did that than".split())

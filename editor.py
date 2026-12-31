@@ -1,12 +1,12 @@
 """Local deletion tagger. Only high-confidence, limited edits are accepted."""
-from pathlib import Path
+from runtime_paths import DATA
 import re
 
 import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
 
-MODEL = Path(__file__).resolve().parent / "models/editor"
+MODEL = DATA / "models/editor"
 PROTECTED = re.compile(r"\d|[@/]|\b(?:no|not|never|don't|cannot|can't|won't|without|except|only|must|very|really|had|that)\b|n't\b", re.I)
 
 

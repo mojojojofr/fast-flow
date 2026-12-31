@@ -1,10 +1,9 @@
 import json
-from pathlib import Path
 import subprocess as sp
 import threading
 from streaming import Meter
 
-ROOT = Path(__file__).resolve().parent
+from runtime_paths import DATA, ROOT
 
 
 class Engine:
@@ -14,7 +13,7 @@ class Engine:
         if self.process is not None and self.process.poll() is not None:
             self.close()
         if self.process is None:
-            self.process = sp.Popen([ROOT / ".venv/bin/python", ROOT / "engine.py"],
+            self.process = sp.Popen([DATA / ".venv/bin/python", ROOT / "engine.py"],
                                     stdin=sp.PIPE, stdout=sp.PIPE)
 
     def decode(self, pcm, channels=1):

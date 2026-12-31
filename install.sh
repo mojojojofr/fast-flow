@@ -21,6 +21,10 @@ if [[ ${1:-} != --prepare ]]; then
     fi
     systemctl --user is-active --quiet graphical-session.target || {
         echo "The graphical systemd user session is not active." >&2; exit 1; }
+    if [[ -f /usr/lib/fast-flow/runtime_paths.py ]]; then
+        echo "Fast Flow is installed through APT. Open Fast Flow or run fast-flow." >&2
+        exit 1
+    fi
     install_packages "$ID"
     /usr/bin/python3 -c 'import app, cairo'
     /usr/bin/python3 -c 'import indicator'
@@ -48,7 +52,7 @@ export UV_NO_CONFIG=1
 "$stage/.venv/bin/python" -c 'import sherpa_onnx, onnxruntime, tokenizers, numpy'
 echo "Verifying and downloading speech and grammar models (about 1.1 GiB)"
 "$stage/.venv/bin/python" fetch_models.py "$dest/models"
-install -m 644 app.py shortcuts.py backend.py cleanup.py engine.py indicator.py editor.py \
+install -m 644 runtime_paths.py app.py shortcuts.py backend.py cleanup.py engine.py indicator.py editor.py \
     delivery.py streaming.py grammar.py integrate.py VERSION README.md LICENSE THIRD_PARTY.md models.lock "$stage/"
 install -m 755 launch.sh uninstall.sh "$stage/"
 if [[ ${1:-} == --prepare ]]; then

@@ -5,9 +5,10 @@ import sys
 import subprocess
 from gi.repository import Gio, GLib
 from shortcuts import APP, has_hold_support
+from runtime_paths import PACKAGED
 
-app = Path.home() / ".local/share/fast-flow/launch.sh"
-if sys.argv[1:] == ["remove"]:
+app = Path("/usr/bin/fast-flow") if PACKAGED else Path.home() / ".local/share/fast-flow/launch.sh"
+if not PACKAGED and sys.argv[1:] == ["remove"]:
     subprocess.run(["systemctl", "--user", "disable", "--now", "fast-flow.service"])
     (Path.home() / ".config/systemd/user/fast-flow.service").unlink(missing_ok=True)
     subprocess.run(["systemctl", "--user", "daemon-reload"])
@@ -22,10 +23,12 @@ if sys.argv[1:] == ["remove"]:
     settings.set_strv(key, [item for item in paths if item != path])
     for field in ("name", "command", "binding"):
         binding.reset(field)
-    desktop.unlink(missing_ok=True)
+    if not PACKAGED:
+        desktop.unlink(missing_ok=True)
 else:
-    desktop.parent.mkdir(exist_ok=True, parents=True)
-    desktop.write_text(f"""[Desktop Entry]
+    if not PACKAGED:
+        desktop.parent.mkdir(exist_ok=True, parents=True)
+        desktop.write_text(f"""[Desktop Entry]
 Name=Fast Flow
 Comment=Local English voice dictation
 Exec="{app}"
