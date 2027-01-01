@@ -1,0 +1,7 @@
+{
+  "uuid": "fast-flow-holds@fast-flow.local",
+  "name": "Fast Flow Holds",
+  "description": "Hold both mouse buttons for Fast Flow. Stop dictation when a shortcut key is released.",
+  "shell-version": ["50", "51"],
+  "version": 1
+}
