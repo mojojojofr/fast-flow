@@ -95,9 +95,38 @@ CONDITIONAL = re.compile(
     r"(?=(?:it|that|this) means\b)", re.I)
 
 
+# Remove false starts only when another complete clause begins. In particular,
+# "I want you to ..." is a single clause and must keep its original subject.
+SUBJECT = r"(?:I|you|we|they|he|she|it)"
+BREAK = r"[, …—–-]+"
+FINITE = r"(?:want|need|think|prefer|would|will|should|might|could|can|am|are|was|were|have|had|do|did|mean|suggest|believe|intend|plan|hope|expect|guess|feel|try|like|decide|decided|wanted|needed)"
+RESTART = re.compile(
+    rf"\b(?P<s>I|you|we|they) (?:want|need|wanted|needed|plan|intend|try|tried|would like|was trying|were trying|was going|were going)(?: to)?"
+    rf"{BREAK}(?=(?P=s) {FINITE}\b)", re.I)
+SWITCH = re.compile(
+    rf"\b(?:I|we|they|you) (?P<verb>want|need|wanted|needed|plan|intend)(?: to)?"
+    rf"{BREAK}(?={SUBJECT} (?P=verb) to\b)", re.I)
+REQUEST = re.compile(
+    rf"\b(?:I|we) (?:was going|were going|was trying|were trying|would like|want|need) to"
+    rf"{BREAK}(?=(?:can|could|would|will) you\b)", re.I)
+
+
 def restarts(text):
     # Run before word-level tagging so a partial deletion cannot leave a
     # dangling pronoun. Preserve repeated numbers, negation and full sentences.
+    text = FILLER.sub("", text).strip()
+    text = re.sub(r"\b(think|believe|guess|hope|feel|suppose), (?=" + SUBJECT + r"\b)", r"\1 ", text, flags=re.I)
+    text = re.sub(r"\blike(?:[, …—-]+like)+\b", "like", text, flags=re.I)
+    text = re.sub(r"\b(is|are|was|were|am|should|could|would|can|will),? like,? (?=not\b|going to\b|trying to\b|really\b|just\b)", r"\1 ", text, flags=re.I)
+    text = dedupe(text)
+    # Only strip an isolated pronoun after an unfinished lead-in or a pause.
+    text = re.sub(r"(?P<lead>\b(?:want|need|wanted|needed|to|should|could|would|was|were)"+BREAK+
+                  r")"+SUBJECT+BREAK+r"(?="+SUBJECT+" "+FINITE+r"\b)",
+                  r"\g<lead>", text, flags=re.I)
+    for _ in range(2):
+        text = RESTART.sub("", text)
+        text = SWITCH.sub("", text)
+        text = REQUEST.sub("", text)
     text = MODAL_RESTART.sub(r"\g<restart>", text)
     text = INCOMPLETE.sub(r"\g<restart>", text)
     return dedupe(text)

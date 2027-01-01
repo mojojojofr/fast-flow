@@ -39,7 +39,7 @@ dest=$(realpath "$dest")
 work=$(mktemp -d)
 stage=$(mktemp -d "$dest/.stage.XXXXXXXX")
 trap 'rm -rf -- "$work" "$stage"' EXIT
-echo "Preparing Fast Flow 0.1.0 for Linux"
+echo "Preparing Fast Flow $(cat VERSION) for Linux"
 uv_url=https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz
 curl -fsSL --retry 3 "$uv_url" -o "$work/uv.tar.gz"
 echo "5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9  $work/uv.tar.gz" | sha256sum -c -

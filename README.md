@@ -14,7 +14,15 @@ If Fast Flow saves you time, even a small contribution helps me keep improving i
 
 The microphone opens only during dictation. The floating bars settle into dots when you pause. Long messages are processed in the background as you speak. If no app takes the text, a **Copy** button appears near the bottom of the screen.
 
+## New in 0.2.0
+
+- Hold **left + right mouse buttons** together to speak. Release either one to finish.
+- A second release check stops **Ctrl + Space** dictation if GNOME misses the usual release signal.
+- Cleanup handles more false starts, repeated fillers and corrections. For example, “I want to, um, I need to leave” becomes “I need to leave.”
+
 ## Install
+
+**Sign out and back in once after installing or upgrading** to load Fast Flow Holds. The standalone installer and the Ubuntu app's first launch enable this GNOME Shell extension automatically on GNOME 50 and 51. It provides mouse dictation and the backup keyboard release check. If you disabled extensions, enable **Fast Flow Holds** in Extensions. Other GNOME versions still get the text cleanup improvements.
 
 Use a terminal in your **GNOME desktop session** on an **x86-64 Linux** laptop or desktop. Use your regular account. The installer asks for sudo only if system packages are missing. Keep the internet connected during installation. Allow 4 GiB of free disk space for setup and around 2 GiB of available RAM for the service.
 
@@ -28,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/mojojojofr/fast-flow/main/bootstrap
 
 ### Ubuntu Desktop · GNOME
 
-[**Download Fast Flow 0.1.0-1 for Ubuntu (.deb, amd64)**](https://raw.githubusercontent.com/mojojojofr/fast-flow/main/dist/fast-flow_0.1.0-1_amd64.deb)
+[**Download Fast Flow 0.2.0-1 for Ubuntu (.deb, amd64)**](https://raw.githubusercontent.com/mojojojofr/fast-flow/main/dist/fast-flow_0.2.0-1_amd64.deb)
 
 For Ubuntu Desktop 26.04 LTS, open the downloaded package in App Center, install it, then open **Fast Flow** from Applications. Keep the terminal open while it downloads the Python libraries and about 1.1 GiB of models. You can close it once the Fast Flow window appears. Future sessions start automatically at login.
 
@@ -36,16 +44,16 @@ Or paste this command into a GNOME terminal. Only APT needs administrator privil
 
 ```bash
 sudo apt update && sudo apt install -y curl && \
-curl -fL --retry 3 https://raw.githubusercontent.com/mojojojofr/fast-flow/main/dist/fast-flow_0.1.0-1_amd64.deb -o fast-flow_0.1.0-1_amd64.deb && \
-echo '5352148ca77d9811d8fa0279b33001cf1b6921d4d1cb0bc2dd20b940bf2ae344  fast-flow_0.1.0-1_amd64.deb' | sha256sum -c - && \
-sudo apt install -y ./fast-flow_0.1.0-1_amd64.deb && fast-flow
+curl -fL --retry 3 https://raw.githubusercontent.com/mojojojofr/fast-flow/main/dist/fast-flow_0.2.0-1_amd64.deb -o fast-flow_0.2.0-1_amd64.deb && \
+echo 'f266cd83d6bb7577d28a6be7b737e5365bb0de8853916ea8c62bd05cb09c5d6f  fast-flow_0.2.0-1_amd64.deb' | sha256sum -c - && \
+sudo apt install -y ./fast-flow_0.2.0-1_amd64.deb && fast-flow
 ```
 
 **If setup stops**, run `fast-flow` again as your normal user. The installer reuses verified files and tries to resume partial model downloads. Run `fast-flow --prepare` to recheck the models. Setup needs access to PyPI and Hugging Face. If you need help, [report an issue](https://github.com/mojojojofr/fast-flow/issues) with your Ubuntu version and the last error, omitting any private information.
 
 Already installed with the standalone script? Keep that installation or run `bash ~/.local/share/fast-flow/uninstall.sh` before switching. Switching downloads the models again. Personal preferences are retained.
 
-The package uses Ubuntu's Python in an isolated environment. APT dependency resolution, package unpacking, model verification, offline transcription and virtual display startup were tested on Ubuntu 26.04. Live GNOME keyboard and microphone testing is still pending.
+The package uses Ubuntu's Python in an isolated environment. APT dependency resolution, package unpacking, model verification, offline transcription and virtual display startup were tested on Ubuntu 26.04. Simulated mouse and keyboard releases passed on GNOME Shell 50 in Ubuntu and 51 on Arch. Physical mouse and microphone testing on Ubuntu is still pending.
 
 ### Fedora Workstation · GNOME
 
@@ -71,6 +79,7 @@ You can inspect [the bootstrap script](bootstrap.sh), [the installer](install.sh
 | Action | How |
 | --- | --- |
 | Hold to speak | Focus a text field, hold **Ctrl + Space**, speak and release. Keep the field focused until insertion finishes. |
+| Dictate with the mouse | Point at the text field. Press both buttons within 220 ms, hold, then release either. The first click can still move the cursor or open a menu, so press left slightly before right. |
 | Record hands-free | Press **Ctrl + Alt + Space** once to start and again to stop. By default this copies the result. Enable **Paste after toggle dictation** for automatic paste. |
 | Recover a missed paste | Click **Copy** on the popup, then use **Ctrl + V** in a text field. The popup closes after 18 seconds. |
 | Choose a microphone | Open **Fast Flow** from Applications and select **Microphone**. System default follows GNOME Sound. |
@@ -101,6 +110,7 @@ The worker reads the dictionary each time it processes a batch. Replacements are
 
 ## Privacy and limitations
 
+- Fast Flow Holds checks left and right button events and watches for Ctrl or Space releases during keyboard dictation. It sends hold and release signals to Fast Flow over the local session bus. It does not store keystrokes.
 - Installed dictation runs offline. The systemd service restricts sockets to local Unix and Netlink families. Setup and updates require network access.
 - Audio and recent transcripts stay in process memory. Fast Flow does not write audio or transcript files. System swap, clipboard managers and receiving apps have their own retention behavior.
 - Auto-paste replaces your clipboard and sends Ctrl+V to the currently focused app through GNOME Mutter. Avoid sensitive fields and terminals where Ctrl+V may have a different meaning.
@@ -125,7 +135,7 @@ Uninstall preserves your preferences, dictionary and shared system packages. If 
 
 ## Development
 
-Build the Ubuntu package with `bash packaging/build-deb.sh` on Ubuntu with dpkg-deb installed. The output goes in `dist/`. Run `python3 test_download.py` for resume and checksum tests.
+Build the Ubuntu package with `bash packaging/build-deb.sh` on Ubuntu with dpkg-deb installed. The output goes in `dist/`. Run `python3 test_holds.py` for shortcut checks and `python3 test_download.py` for resume and checksum tests.
 
 Run `./test_install.sh` for packaging checks and `python3 test_flow.py` for the lightweight tests. For the full suite, install ffmpeg and espeak-ng, then run the following from the repository on a GNOME desktop with PulseAudio-compatible tools.
 

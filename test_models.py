@@ -61,6 +61,16 @@ class Speech(unittest.TestCase):
 
     def test_edits(self):
         cases = [
+            ("I want I you want to fix this.", "You want to fix this."),
+            ("I want, I, you want to go.", "You want to go."),
+            ("I want to I I need to leave.", "I need to leave."),
+            ("I was going to, um, could you please do it?", "Could you please do it?"),
+            ("We need we should fix this.", "We should fix this."),
+            ("Bad Bad grammar.", "Bad grammar."),
+            ("It is like like not working.", "It is not working."),
+            ("I want you to change it.", "I want you to change it."),
+            ("I hope I can make it.", "I hope I can make it."),
+            ("It was like a dream.", "It was like a dream."),
             ("Before we leave, I should think I think we need a map.",
              "Before we leave, I think we need a map."),
             ("I think I think you should change it.", "I think you should change it."),

@@ -12,6 +12,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from shortcuts import Shortcut, DEST, has_hold_support
+
+HOLD_PATH = "/io/local/FastFlow/Holds"
+HOLD_IFACE = "io.local.FastFlow.Holds"
 from backend import Capture, Engine, Overlay, sources
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
@@ -27,7 +30,9 @@ class Flow(Adw.Application):
     busy = False
     auto = False
     held = False
-    down = False
+    down = None
+    mouse_seen = 0
+    locked = False
 
     def __init__(self):
         super().__init__(application_id="io.local.FastFlow",
@@ -44,6 +49,8 @@ class Flow(Adw.Application):
         Adw.Application.do_startup(self)
         self.hold()
         self.engine.warm()
+        self.get_dbus_connection().signal_subscribe(
+            "org.gnome.Shell", HOLD_IFACE, "Input", HOLD_PATH, None, 0, self.shell_input)
         self.get_dbus_connection().signal_subscribe(
             "org.gnome.ScreenSaver", "org.gnome.ScreenSaver", "ActiveChanged",
             "/org/gnome/ScreenSaver", None, Gio.DBusSignalFlags.NONE, self.lock_changed)
@@ -181,9 +188,8 @@ class Flow(Adw.Application):
         if self.shortcut:
             self.shortcut.bus.close(None, None, None)
             self.shortcut = None
-        if self.held and self.capture:
-            self.stop(True)
-        self.down = False
+        if self.down == "key":
+            self.hold_key(False)
         self.hotkey.set_label("Reconnecting shortcut…")
         if not self.retry:
             self.retry = GLib.timeout_add_seconds(10, self.connect_shortcut)
@@ -214,20 +220,44 @@ class Flow(Adw.Application):
         else:
             self.verbatim.touch()
 
-    def hold_key(self, down):
-        if down == self.down:
-            return
-        self.down = down
+    def shell_input(self, connection, sender, path, interface, signal, params):
+        action, = params.unpack()
+        if action == "key-up":
+            self.hold_key(False)
+        elif action == "mouse-alive" and self.down == "mouse":
+            self.mouse_seen = time.monotonic()
+        elif action in ("mouse-down", "mouse-up"):
+            self.hold_key(action == "mouse-down", "mouse")
+
+    def watch_keys(self, active):
+        self.get_dbus_connection().emit_signal(
+            "org.gnome.Shell", HOLD_PATH, HOLD_IFACE, "Watch", GLib.Variant("(b)", (active,)))
+
+    def hold_key(self, down, source="key"):
         if down:
+            if self.locked or self.down or (self.capture and not self.tail):
+                return
             if self.tail:
-                GLib.source_remove(self.tail)
-                self.tail = None
                 self.stop(False)
+            self.down = source
+            if source == "key":
+                self.watch_keys(True)
+            else:
+                self.mouse_seen = time.monotonic()
+            self.toggle(True, held=True)
             if not self.capture:
-                self.toggle(True, held=True)
-        elif self.capture and self.held:
-            # Keep the end of the final syllable and queued PipeWire samples.
-            self.tail = GLib.timeout_add(135, self.end_hold)
+                self.reset_hold()
+        elif self.down == source:
+            self.reset_hold()
+            if self.capture and self.held:
+                # Drain the final microphone samples once, even if both the
+                # shell and the portal report the same release.
+                self.tail = GLib.timeout_add(100, self.end_hold)
+
+    def reset_hold(self):
+        if self.down == "key":
+            self.watch_keys(False)
+        self.down = None
 
     def end_hold(self):
         self.tail = None
@@ -236,11 +266,12 @@ class Flow(Adw.Application):
 
 
     def lock_changed(self, connection, sender, path, interface, signal, params):
-        if params.unpack()[0]:
+        self.locked = params.unpack()[0]
+        if self.locked:
             self.generation += 1
             self.jobs.clear()
             self.overlay.send("off")
-            self.down = False
+            self.reset_hold()
             self.auto = False
             if self.capture:
                 self.stop(True)
@@ -326,8 +357,10 @@ class Flow(Adw.Application):
             self.report("Microphone unavailable. Choose another input.", "mic")
             return False
         seconds = int(time.monotonic() - self.start)
+        if self.down == "mouse" and time.monotonic() - self.mouse_seen > 1:
+            self.hold_key(False, "mouse")
         if self.held and seconds >= 300:
-            self.down = False
+            self.reset_hold()
             self.auto = False
             self.stop(False)
             return False
@@ -339,6 +372,7 @@ class Flow(Adw.Application):
         return True
 
     def stop(self, discard):
+        self.reset_hold()
         if self.tail:
             GLib.source_remove(self.tail)
             self.tail = None
