@@ -15,6 +15,10 @@ mkdir -p "$work/DEBIAN" "$app" "$units/graphical-session.target.wants" dist
 install -m644 app.py backend.py cleanup.py delivery.py editor.py engine.py fetch_models.py \
     grammar.py indicator.py integrate.py runtime_paths.py shortcuts.py streaming.py \
     VERSION THIRD_PARTY.md requirements.txt models.lock "$app/"
+uuid=fast-flow-holds@fast-flow.local
+ext="$work/usr/share/gnome-shell/extensions/$uuid"
+install -d "$ext"
+install -m644 "$uuid/extension.js" "$uuid/metadata.json" "$ext/"
 install -Dm755 packaging/fast-flow "$work/usr/bin/fast-flow"
 install -Dm644 LICENSE "$work/usr/share/doc/fast-flow/copyright"
 install -Dm644 packaging/io.local.FastFlow.desktop "$work/usr/share/applications/io.local.FastFlow.desktop"
